@@ -49,6 +49,15 @@ jobs:
             exit 1
           fi
 
+      - name: Testa a chave na API
+        run: |
+          KEY="$(printf '%s' "$TRANSPARENCIA_API_KEY" | tr -d '[:space:]')"
+          echo "Tamanho da chave (sem espaços): ${#KEY} caracteres"
+          code=$(curl -s -o resp.txt -w '%{http_code}' -H "chave-api-dados: $KEY" -H 'Accept: application/json' \
+            'https://api.portaldatransparencia.gov.br/api-de-dados/orgaos-siafi?pagina=1')
+          echo "HTTP $code"; head -c 400 resp.txt; echo
+          if [ "$code" != "200" ]; then echo "::error::A API recusou a chave (HTTP $code)."; exit 1; fi
+
       - name: Extrai
         env:
           DOMINIO: ${{ inputs.dominio }}
