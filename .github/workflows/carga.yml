@@ -1,0 +1,83 @@
+name: Carga real (Portal da Transparência)
+
+# Roda a extração real nos servidores do GitHub, que alcançam a API do governo.
+# Requer o segredo TRANSPARENCIA_API_KEY (Settings > Secrets and variables > Actions).
+on:
+  workflow_dispatch:
+    inputs:
+      dominio:
+        description: Domínio de config/endpoints.yml
+        type: choice
+        options: [bolsa_familia_municipio, despesas_por_orgao]
+        default: bolsa_familia_municipio
+      ano:
+        description: Ano (AAAA)
+        required: true
+        default: "2025"
+      mes:
+        description: Mês (1-12). Obrigatório para bolsa_familia_municipio
+        required: false
+        default: "10"
+      ufs:
+        description: UFs para o Bolsa Família (ex. MG ou MG,SP)
+        required: false
+        default: MG
+
+permissions:
+  contents: read
+
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TRANSPARENCIA_API_KEY: ${{ secrets.TRANSPARENCIA_API_KEY }}
+      STORAGE_BACKEND: local
+      DATA_DIR: data
+      BF_UFS: ${{ inputs.ufs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      - name: Confere o segredo
+        run: |
+          if [ -z "$TRANSPARENCIA_API_KEY" ]; then
+            echo "::error::Cadastre o segredo TRANSPARENCIA_API_KEY no repositório."
+            exit 1
+          fi
+
+      - name: Extrai
+        env:
+          DOMINIO: ${{ inputs.dominio }}
+          ANO: ${{ inputs.ano }}
+          MES: ${{ inputs.mes }}
+        run: |
+          ARGS="$DOMINIO --ano $ANO"
+          if [ -n "$MES" ]; then ARGS="$ARGS --mes $MES"; fi
+          python -m ingestion.extract $ARGS | tee auditoria.txt
+
+      - name: Resumo da carga
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json, pyarrow.parquet as pq
+          print("## Resultado da carga\n")
+          print("```\n" + open("auditoria.txt").read().strip() + "\n```\n")
+          for f in sorted(glob.glob("data/bronze/**/*.parquet", recursive=True)):
+              t = pq.read_table(f)
+              print(f"- `{f}`: **{t.num_rows} linhas**")
+              if t.num_rows:
+                  exemplo = json.loads(t.column("payload")[0].as_py())
+                  print("\nExemplo de registro (para ajustar o dbt):\n")
+                  print("```json\n" + json.dumps(exemplo, ensure_ascii=False, indent=2)[:3000] + "\n```")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bronze-${{ inputs.dominio }}-${{ inputs.ano }}-${{ inputs.mes }}
+          path: |
+            data/bronze
+            auditoria.txt
+          retention-days: 30
