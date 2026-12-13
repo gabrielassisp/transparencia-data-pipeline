@@ -45,6 +45,7 @@ class TransparenciaClient:
     def __init__(self, api_key: str, restrito: bool = False, max_tentativas: int = 5,
                  backoff_base: float = 2.0, session: requests.Session | None = None,
                  dormir: Callable[[float], None] = time.sleep, timeout: int = 60):
+        api_key = (api_key or "").strip()  # segredos colados costumam trazer quebra de linha
         if not api_key:
             raise ValueError("TRANSPARENCIA_API_KEY não definida")
         self.session = session or requests.Session()
@@ -58,6 +59,8 @@ class TransparenciaClient:
             self.limiter.aguardar()
             try:
                 resp = self.session.get(BASE_URL + path, params=params, timeout=self.timeout)
+            except requests.exceptions.InvalidHeader:
+                raise  # erro de configuração local: repetir não resolve
             except requests.RequestException as exc:
                 erro = str(exc)
             else:

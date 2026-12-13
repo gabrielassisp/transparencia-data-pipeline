@@ -76,3 +76,10 @@ def test_janela_usa_horario_de_brasilia():
 def test_sem_chave_falha_cedo():
     with pytest.raises(ValueError):
         TransparenciaClient("")
+
+
+@responses.activate
+def test_chave_com_quebra_de_linha_e_limpa():
+    responses.get(BASE_URL + PATH, json=[])
+    list(TransparenciaClient("chave-teste\n", dormir=lambda s: None).paginar(PATH, {}))
+    assert responses.calls[0].request.headers["chave-api-dados"] == "chave-teste"

@@ -55,6 +55,7 @@ jobs:
           ANO: ${{ inputs.ano }}
           MES: ${{ inputs.mes }}
         run: |
+          set -o pipefail
           ARGS="$DOMINIO --ano $ANO"
           if [ -n "$MES" ]; then ARGS="$ARGS --mes $MES"; fi
           python -m ingestion.extract $ARGS | tee auditoria.txt
