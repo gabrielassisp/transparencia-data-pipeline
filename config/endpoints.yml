@@ -1,0 +1,19 @@
+# Endpoints ingeridos. Confira nomes e parâmetros no Swagger:
+# https://api.portaldatransparencia.gov.br/swagger-ui/index.html
+# "restrito: true" usa o limite de 180 req/min.
+endpoints:
+  despesas_por_orgao:
+    path: /despesas/por-orgao
+    restrito: false
+    particao: ano          # um arquivo por ano
+    params_fixos: {}
+  bolsa_familia_municipio:
+    path: /novo-bolsa-familia-por-municipio
+    restrito: true
+    particao: mes_ano      # um arquivo por mês (param mesAno=YYYYMM)
+    params_fixos: {}
+    # A API exige codigoIbge: uma chamada por município. Com 180 req/min, MG (853
+    # municípios) leva ~6 min por mês; o Brasil inteiro (~5.570), ~35 min.
+    # Sobrescreva com a variável BF_UFS (ex.: "MG,SP").
+    iterar_por: codigoIbge
+    ufs: [MG]
