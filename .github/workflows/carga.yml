@@ -32,7 +32,9 @@ jobs:
     timeout-minutes: 120
     env:
       TRANSPARENCIA_API_KEY: ${{ secrets.TRANSPARENCIA_API_KEY }}
-      STORAGE_BACKEND: local
+      # Com GCP configurado, grava direto no bucket do data lake; sem ele, só no runner.
+      STORAGE_BACKEND: ${{ secrets.GCP_SA_KEY != '' && 'gcs' || 'local' }}
+      GCS_BUCKET: ${{ secrets.GCP_PROJECT }}-transparencia-lake
       DATA_DIR: data
       BF_UFS: ${{ inputs.ufs }}
     steps:
@@ -41,6 +43,11 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
+      - name: Autentica no GCP (se configurado)
+        if: env.STORAGE_BACKEND == 'gcs'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Confere o segredo
         run: |

@@ -1,0 +1,43 @@
+name: dbt (BigQuery)
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Carga real (Portal da Transparência)"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  dbt:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+      BQ_LOCATION: US
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        id: auth
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "dbt-bigquery==1.8.*"
+      - name: dbt build
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+        run: |
+          set -o pipefail
+          dbt deps --profiles-dir .
+          dbt build --target prod --profiles-dir . | tee build.log
+      - name: Resumo
+        if: always()
+        run: |
+          { echo "## dbt build"; echo '```'; grep -E "OK created|PASS|FAIL|ERROR|WARN|Done\." build.log | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "Done\.|OK created" build.log | tail -10

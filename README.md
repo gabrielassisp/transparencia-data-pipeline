@@ -76,3 +76,17 @@ Dados do [Portal da Transparência](https://portaldatransparencia.gov.br) (CGU),
 | 13/12/2026 | Novo Bolsa Família, out/2025, 853 municípios de MG | 853 | 853 | 836 s (~14 min) |
 
 A carga roda pelo workflow manual **Carga real** (aba Actions), com a chave guardada como segredo do repositório. O tempo é dominado pelo limite de 180 requisições por minuto do endpoint, que exige uma chamada por município.
+
+## Rodando no GCP pelo GitHub Actions
+
+Configuração única no Google Cloud (projeto já criado e com faturamento ativo):
+
+1. IAM e administrador → Contas de serviço → criar `pipeline-transparencia` com os papéis **Administrador do BigQuery** e **Administrador do Storage**.
+2. Na conta criada → Chaves → Adicionar chave → JSON.
+3. No GitHub (Settings → Secrets and variables → Actions), cadastrar `GCP_PROJECT` (ID do projeto) e `GCP_SA_KEY` (o conteúdo do JSON).
+
+Ordem de execução na aba Actions:
+
+1. **Infra (Terraform no GCP)** com `plan` e depois `apply`: cria o bucket do data lake, os datasets e as tabelas externas da bronze.
+2. **Carga real**: grava o Parquet direto no bucket.
+3. **dbt (BigQuery)**: roda sozinho ao fim de cada carga bem-sucedida (ou manualmente) e executa modelos e testes.
