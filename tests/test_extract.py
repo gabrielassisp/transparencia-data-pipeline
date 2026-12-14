@@ -11,7 +11,7 @@ class ClienteFalso:
     def __init__(self, paginas):
         self.paginas, self.chamadas = paginas, []
 
-    def paginar(self, path, params):
+    def paginar(self, path, params, **kw):
         self.chamadas.append((path, params))
         yield from self.paginas
 

@@ -58,7 +58,7 @@ def extrair(dominio: str, ano: int, mes: int | None = None, client=None, storage
 
     inicio, registros, paginas = time.monotonic(), [], 0
     for req in requisicoes:
-        for pagina in client.paginar(cfg["path"], req):
+        for pagina in client.paginar(cfg["path"], req, **({"max_paginas": cfg["paginas_max"], "erro_no_limite": False} if cfg.get("paginas_max") else {})):
             registros.extend(pagina)
             paginas += 1
 

@@ -75,11 +75,17 @@ class TransparenciaClient:
             self.dormir(espera)
         raise RuntimeError(f"Esgotadas {self.max_tentativas} tentativas em {path} {params}")
 
-    def paginar(self, path: str, params: dict, max_paginas: int = 10_000) -> Iterator[list[dict]]:
-        """A API pagina com o parâmetro `pagina` (1, 2, ...); uma página vazia encerra."""
+    def paginar(self, path: str, params: dict, max_paginas: int = 10_000,
+                erro_no_limite: bool = True) -> Iterator[list[dict]]:
+        """A API pagina com o parâmetro `pagina` (1, 2, ...); uma página vazia encerra.
+
+        Com erro_no_limite=False, max_paginas é o tamanho esperado da resposta
+        (ex.: 1 para endpoints que devolvem um registro por consulta).
+        """
         for pagina in range(1, max_paginas + 1):
             registros = self._get(path, {**params, "pagina": pagina})
             if not registros:
                 return
             yield registros
-        raise RuntimeError(f"Limite de {max_paginas} páginas atingido em {path}")
+        if erro_no_limite:
+            raise RuntimeError(f"Limite de {max_paginas} páginas atingido em {path}")

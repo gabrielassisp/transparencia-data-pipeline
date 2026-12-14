@@ -16,4 +16,6 @@ endpoints:
     # municípios) leva ~6 min por mês; o Brasil inteiro (~5.570), ~35 min.
     # Sobrescreva com a variável BF_UFS (ex.: "MG,SP").
     iterar_por: codigoIbge
+    # Um registro por município e mês: pedir a página 2 só gasta cota (e às vezes volta 400).
+    paginas_max: 1
     ufs: [MG]

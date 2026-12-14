@@ -83,3 +83,10 @@ def test_chave_com_quebra_de_linha_e_limpa():
     responses.get(BASE_URL + PATH, json=[])
     list(TransparenciaClient("chave-teste\n", dormir=lambda s: None).paginar(PATH, {}))
     assert responses.calls[0].request.headers["chave-api-dados"] == "chave-teste"
+
+
+@responses.activate
+def test_paginas_max_sem_erro_nao_pede_pagina_2():
+    responses.get(BASE_URL + PATH, json=[{"id": 1}])
+    paginas = list(cliente().paginar(PATH, {}, max_paginas=1, erro_no_limite=False))
+    assert paginas == [[{"id": 1}]] and len(responses.calls) == 1
