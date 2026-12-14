@@ -90,3 +90,14 @@ Ordem de execução na aba Actions:
 1. **Infra (Terraform no GCP)** com `plan` e depois `apply`: cria o bucket do data lake, os datasets e as tabelas externas da bronze.
 2. **Carga real**: grava o Parquet direto no bucket.
 3. **dbt (BigQuery)**: roda sozinho ao fim de cada carga bem-sucedida (ou manualmente) e executa modelos e testes.
+
+## Execução completa no GCP (13/12/2026)
+
+| Etapa | Resultado |
+|---|---|
+| Terraform | bucket, datasets e tabelas externas importados para o estado remoto; 0 recursos destruídos |
+| Carga (out/2025, MG) | 853 requisições, 853 linhas, 321 s, gravadas em `gs://…-transparencia-lake/bronze/…` |
+| dbt build | 4 modelos e 8 testes, todos aprovados (merge incremental de 853 linhas, 12,6 MiB processados) |
+| Gold | `fct_bolsa_familia_mensal` com 29,9 mil linhas (853 municípios × meses carregados) |
+
+Buscar só a página 1 por município cortou a carga de 836 s para 321 s (‑62%), porque o endpoint devolve um registro por consulta.
