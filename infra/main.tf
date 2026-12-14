@@ -11,9 +11,10 @@ provider "google" {
 
 resource "google_storage_bucket" "lake" {
   name                        = "${var.project_id}-transparencia-lake"
-  location                    = var.bq_location
+  location                    = var.bucket_location
   uniform_bucket_level_access = true
   force_destroy               = false
+  lifecycle { prevent_destroy = true }
 }
 
 resource "google_bigquery_dataset" "camadas" {
@@ -21,6 +22,7 @@ resource "google_bigquery_dataset" "camadas" {
   for_each   = toset(["bronze", "transparencia", "transparencia_silver", "transparencia_gold", "audit"])
   dataset_id = each.key
   location   = var.bq_location
+  lifecycle { prevent_destroy = true }
 }
 
 # Tabelas externas da bronze: lêem o Parquet direto do GCS, com partições hive.
