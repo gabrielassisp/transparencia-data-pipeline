@@ -26,7 +26,7 @@ resource "google_bigquery_dataset" "camadas" {
 }
 
 # Tabelas externas da bronze: lêem o Parquet direto do GCS, com partições hive.
-# O schema é explícito para a tabela poder ser criada antes da primeira carga.
+# As tabelas já existem (30/11/2026) e foram importadas; o schema é detectado do Parquet.
 locals {
   bronze = {
     bolsa_familia_municipio = ["ano", "mes"]
@@ -42,12 +42,7 @@ resource "google_bigquery_table" "bronze" {
 
   external_data_configuration {
     source_format = "PARQUET"
-    autodetect    = false
-    source_uris   = ["gs://${google_storage_bucket.lake.name}/bronze/${each.key}/*"]
-    schema = jsonencode(concat(
-      [for c in ["payload", "_carregado_em", "_dominio"] : { name = c, type = "STRING" }],
-      [for k in each.value : { name = "_${k}", type = "STRING" }]
-    ))
+    autodetect    = true
     hive_partitioning_options {
       mode              = "AUTO"
       source_uri_prefix = "gs://${google_storage_bucket.lake.name}/bronze/${each.key}/"
