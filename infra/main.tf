@@ -43,6 +43,7 @@ resource "google_bigquery_table" "bronze" {
   external_data_configuration {
     source_format = "PARQUET"
     autodetect    = true
+    source_uris   = ["gs://${google_storage_bucket.lake.name}/bronze/${each.key}/*"]
     hive_partitioning_options {
       mode              = "AUTO"
       source_uri_prefix = "gs://${google_storage_bucket.lake.name}/bronze/${each.key}/"
