@@ -68,3 +68,11 @@ cd infra && cp terraform.tfvars.example terraform.tfvars && terraform init && te
 ## Fonte
 
 Dados do [Portal da Transparência](https://portaldatransparencia.gov.br) (CGU), via API pública com chave gratuita.
+
+## Primeira carga real
+
+| Data | Recorte | Requisições | Linhas | Duração |
+|---|---|---|---|---|
+| 13/12/2026 | Novo Bolsa Família, out/2025, 853 municípios de MG | 853 | 853 | 836 s (~14 min) |
+
+A carga roda pelo workflow manual **Carga real** (aba Actions), com a chave guardada como segredo do repositório. O tempo é dominado pelo limite de 180 requisições por minuto do endpoint, que exige uma chamada por município.
