@@ -6,8 +6,6 @@ Pipeline de engenharia de dados com dados públicos do Governo Federal: ingestã
 
 A arquitetura é baseada em uma plataforma que construí profissionalmente com Airflow, dbt e PostgreSQL, reimplementada do zero com dados públicos.
 
-> Status: em construção. Veja o [plano por etapas](#plano).
-
 ## Arquitetura
 
 ```
@@ -21,7 +19,7 @@ dbt  silver: staging (tipagem) → intermediate (incremental, merge)
         ▼
 dbt  gold: fatos e dimensões, particionados e clusterizados
         ▼
-Looker Studio / Power BI
+Power BI (dashboard/transparencia-dashboard.pbix)
 
 Orquestração: Airflow · Infra: Terraform · CI: GitHub Actions
 ```
@@ -105,3 +103,19 @@ Buscar só a página 1 por município cortou a carga de 836 s para 321 s (‑62%
 ## Histórico de órgãos (SCD tipo 2)
 
 Órgãos do governo federal mudam de nome e de vinculação (reestruturação de ministérios, por exemplo). O snapshot `snap_orgaos` guarda cada versão com `dbt_valid_from` e `dbt_valid_to`, e a `dim_orgao` expõe essas versões com uma chave substituta (`sk_orgao`). A `fct_despesas_orgao_anual` liga cada ano de despesa à versão do órgão vigente naquele ano, então um relatório de 2023 mostra o órgão como ele se chamava em 2023.
+
+## Dashboard (Power BI)
+
+A camada de consumo é um relatório Power BI conectado direto ao BigQuery (`transparencia_gold`), com autenticação por conta de serviço. O arquivo está em [`dashboard/transparencia-dashboard.pbix`](dashboard/transparencia-dashboard.pbix).
+
+O modelo usa as quatro tabelas da gold em esquema estrela (`fct_bolsa_familia_mensal` → `dim_municipio`, `fct_despesas_orgao_anual` → `dim_orgao` pela chave substituta do SCD) e uma tabela só de medidas DAX.
+
+Páginas:
+
+- **Resumo:** indicadores das duas fontes, evolução mensal do Bolsa Família e despesas por ano.
+- **Bolsa Família:** valor e beneficiados do último mês, variação mensal, valor médio por beneficiado e ranking de municípios de MG.
+- **Despesas Federais:** empenhado, pago, a pagar, taxa de execução e variação anual, com detalhe por órgão superior.
+
+2026 é ano parcial nas despesas, então a variação anual compara um ano incompleto com o anterior.
+
+Para abrir: Power BI Desktop → Configurações da fonte de dados → credencial do BigQuery (conta de serviço com leitura em `transparencia_gold`) → Atualizar.

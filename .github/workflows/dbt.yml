@@ -7,7 +7,7 @@ on:
     types: [completed]
 
 permissions:
-  contents: write   # o job grava dashboard/data.json no repositório
+  contents: read
 
 jobs:
   dbt:
@@ -42,17 +42,3 @@ jobs:
           { echo "## dbt build"; echo '```'; grep -E "OK created|PASS|FAIL|ERROR|WARN|Done\." build.log | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           grep -E "Done\.|OK created" build.log | tail -10
 
-      - name: Exporta dados do dashboard
-        working-directory: .
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
-        run: |
-          pip install -q google-cloud-bigquery
-          python scripts/exportar_dashboard.py
-          if ! git diff --quiet -- dashboard/data.json || [ -n "$(git status --porcelain dashboard)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add dashboard/data.json
-            git commit -m "Atualiza dados do dashboard"
-            git push
-          fi
