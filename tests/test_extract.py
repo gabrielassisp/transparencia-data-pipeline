@@ -71,3 +71,29 @@ def test_ufs_por_variavel_de_ambiente(monkeypatch):
     assert [u.strip() for u in ufs_configuradas({"ufs": ["RJ"]})] == ["MG", "SP"]
     monkeypatch.delenv("BF_UFS")
     assert ufs_configuradas({"ufs": ["RJ"]}) == ["RJ"]
+
+
+def test_orgaos_superiores_filtra_codigos_terminados_em_000():
+    from ingestion.extract import listar_orgaos_superiores
+
+    class C:
+        def paginar(self, path, params, **kw):
+            yield [{"codigo": "26000"}, {"codigo": "26101"}, {"codigo": "36000"}, {"codigo": "1000"}]
+
+    assert listar_orgaos_superiores(C()) == ["26000", "36000"]
+
+
+def test_consulta_rejeitada_em_lote_e_ignorada(tmp_path):
+    from ingestion import extract
+
+    class C:
+        def paginar(self, path, params, **kw):
+            if path == "/orgaos-siafi":
+                yield [{"codigo": "26000"}, {"codigo": "36000"}, {"codigo": "52000"}]
+                return
+            if params["orgaoSuperior"] == "36000":
+                raise RuntimeError("400")
+            yield [{"codigoOrgao": params["orgaoSuperior"]}]
+
+    aud = extract.extrair("despesas_por_orgao", 2024, client=C(), storage=Storage("local", raiz=str(tmp_path)))
+    assert aud["requisicoes"] == 3 and aud["ignoradas"] == 1 and aud["linhas"] == 2

@@ -7,6 +7,8 @@ endpoints:
     restrito: false
     particao: ano          # um arquivo por ano
     params_fixos: {}
+    # A API exige orgao ou orgaoSuperior: uma consulta por órgão superior (ministério).
+    iterar_por: orgaoSuperior
   bolsa_familia_municipio:
     path: /novo-bolsa-familia-por-municipio
     restrito: true

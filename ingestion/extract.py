@@ -40,6 +40,20 @@ def ufs_configuradas(cfg: dict) -> list[str]:
     return [u for u in env.split(",") if u.strip()] or cfg.get("ufs", [])
 
 
+def listar_orgaos_superiores(client) -> list[str]:
+    """Códigos SIAFI de órgãos superiores (ministérios e equivalentes).
+
+    A API lista todos os órgãos em /orgaos-siafi; por convenção do SIAFI, os
+    órgãos superiores têm código de 5 dígitos terminado em 000 (ex.: 26000, MEC).
+    """
+    codigos = []
+    for pagina in client.paginar("/orgaos-siafi", {}):
+        codigos += [str(o.get("codigo", "")).strip() for o in pagina]
+    superiores = sorted({c for c in codigos if len(c) == 5 and c.endswith("000")})
+    log.info("Órgãos SIAFI: %s no total, %s superiores", len(codigos), len(superiores))
+    return superiores
+
+
 def extrair(dominio: str, ano: int, mes: int | None = None, client=None, storage=None,
             params_extra: dict | None = None, municipios: list[str] | None = None) -> dict:
     cfg = carregar_config(dominio)
@@ -54,18 +68,30 @@ def extrair(dominio: str, ano: int, mes: int | None = None, client=None, storage
     if cfg.get("iterar_por") == "codigoIbge":
         codigos = municipios if municipios is not None else listar_municipios(ufs_configuradas(cfg))
         requisicoes = [{**params, "codigoIbge": c} for c in codigos]
+    elif cfg.get("iterar_por") == "orgaoSuperior":
+        requisicoes = [{**params, "orgaoSuperior": c} for c in listar_orgaos_superiores(client)]
     else:
         requisicoes = [params]
 
-    inicio, registros, paginas = time.monotonic(), [], 0
+    limite = {"max_paginas": cfg["paginas_max"], "erro_no_limite": False} if cfg.get("paginas_max") else {}
+    inicio, registros, paginas, ignoradas = time.monotonic(), [], 0, []
     for req in requisicoes:
-        for pagina in client.paginar(cfg["path"], req, **({"max_paginas": cfg["paginas_max"], "erro_no_limite": False} if cfg.get("paginas_max") else {})):
-            registros.extend(pagina)
-            paginas += 1
+        try:
+            for pagina in client.paginar(cfg["path"], req, **limite):
+                registros.extend(pagina)
+                paginas += 1
+        except Exception as exc:
+            # Num lote iterado, uma consulta rejeitada (ex.: órgão sem dados) não derruba a carga.
+            if len(requisicoes) == 1:
+                raise
+            ignoradas.append(req)
+            log.warning("Consulta ignorada %s: %s", req, exc)
+    if requisicoes and len(ignoradas) > len(requisicoes) / 2:
+        raise RuntimeError(f"{len(ignoradas)} de {len(requisicoes)} consultas falharam")
 
     caminho = caminho_particao(dominio, particao)
     destino = storage.gravar(para_tabela(registros, {"dominio": dominio, **particao}), caminho)
-    auditoria = {"dominio": dominio, **particao, "requisicoes": len(requisicoes),
+    auditoria = {"dominio": dominio, **particao, "requisicoes": len(requisicoes), "ignoradas": len(ignoradas),
                  "paginas": paginas, "linhas": len(registros),
                  "destino": destino, "duracao_s": round(time.monotonic() - inicio, 2)}
     if registros:  # amostra no log, útil para conferir o formato dos campos no dbt
