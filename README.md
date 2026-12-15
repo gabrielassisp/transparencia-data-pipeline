@@ -101,3 +101,7 @@ Ordem de execução na aba Actions:
 | Gold | `fct_bolsa_familia_mensal` com 29,9 mil linhas (853 municípios × meses carregados) |
 
 Buscar só a página 1 por município cortou a carga de 836 s para 321 s (‑62%), porque o endpoint devolve um registro por consulta.
+
+## Histórico de órgãos (SCD tipo 2)
+
+Órgãos do governo federal mudam de nome e de vinculação (reestruturação de ministérios, por exemplo). O snapshot `snap_orgaos` guarda cada versão com `dbt_valid_from` e `dbt_valid_to`, e a `dim_orgao` expõe essas versões com uma chave substituta (`sk_orgao`). A `fct_despesas_orgao_anual` liga cada ano de despesa à versão do órgão vigente naquele ano, então um relatório de 2023 mostra o órgão como ele se chamava em 2023.

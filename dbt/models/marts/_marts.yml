@@ -13,3 +13,23 @@ models:
           - relationships:
               to: ref('dim_municipio')
               field: cod_municipio_ibge
+  - name: dim_orgao
+    description: Órgãos com histórico de nome e vinculação (SCD tipo 2). Uma linha por versão.
+    columns:
+      - name: sk_orgao
+        tests: [unique, not_null]
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "valido_ate is null or valido_ate > valido_de"
+  - name: fct_despesas_orgao_anual
+    description: Despesa anual por órgão, ligada à versão do órgão vigente no ano. Grão = órgão x ano.
+    columns:
+      - name: sk_orgao
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_orgao')
+              field: sk_orgao
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cod_orgao, ano]

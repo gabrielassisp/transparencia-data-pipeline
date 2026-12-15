@@ -17,3 +17,13 @@ models:
     tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [cod_municipio_ibge, mes_referencia]
+  - name: stg_despesas_por_orgao
+    description: Despesa anual por órgão (empenhado, liquidado e pago), tipada a partir da bronze.
+    columns:
+      - name: cod_orgao
+        tests: [not_null]
+      - name: ano
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cod_orgao, ano]
