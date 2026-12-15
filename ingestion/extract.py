@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import time
@@ -67,6 +68,8 @@ def extrair(dominio: str, ano: int, mes: int | None = None, client=None, storage
     auditoria = {"dominio": dominio, **particao, "requisicoes": len(requisicoes),
                  "paginas": paginas, "linhas": len(registros),
                  "destino": destino, "duracao_s": round(time.monotonic() - inicio, 2)}
+    if registros:  # amostra no log, útil para conferir o formato dos campos no dbt
+        log.info("Exemplo de registro: %s", json.dumps(registros[0], ensure_ascii=False)[:2000])
     log.info("Carga concluída: %s", auditoria)
     return auditoria
 
